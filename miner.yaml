@@ -14,6 +14,8 @@ description: >-
 base_url: https://query2.finance.yahoo.com
 docs:
   repository: https://github.com/Bangzo1708/telegraph-safari-market-signals
+auth:
+  type: none
 cache_ttl_sec: 60
 rate_limit_per_sec: 2
 endpoints:
@@ -158,6 +160,74 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Full CVE identifier, e.g. CVE-2021-44228."
+input_schema:
+  type: object
+  description: >-
+    Each endpoint reads only the parameters it declares. Stock endpoints take
+    a bare ticker, FX endpoints take ISO 4217 currency codes, the temperature
+    endpoint takes decimal latitude/longitude, and the CVE endpoint takes a
+    full CVE identifier.
+  properties:
+    ticker:
+      type: string
+      description: "Bare equity ticker in upper case, e.g. BHP for ASX or AAPL for US."
+    interval:
+      type: string
+      description: "Chart interval; use 1d."
+    range:
+      type: string
+      description: "Chart range; use 1d."
+    base:
+      type: string
+      description: "Base/source currency code, e.g. USD."
+    symbols:
+      type: string
+      description: "Single quote/target currency code, e.g. EUR, CAD or SEK."
+    amount:
+      type: number
+      description: "Amount to convert, in the source currency, e.g. 100."
+    latitude:
+      type: number
+      description: "Latitude in decimal degrees, -90 to 90."
+    longitude:
+      type: number
+      description: "Longitude in decimal degrees, -180 to 180."
+    current:
+      type: string
+      description: "Always the literal value temperature_2m."
+    cveId:
+      type: string
+      description: "Full CVE identifier, e.g. CVE-2021-44228."
+output_schema:
+  type: object
+  description: >-
+    Upstream JSON is returned as-is. The scored number sits at
+    chart.result.0.meta.regularMarketPrice for share prices, rates.<quote>
+    for FX rates and conversions, current.temperature_2m for temperature,
+    and vulnerabilities.0.cve.metrics.cvssMetricV31.0.cvssData.baseScore
+    for CVE CVSS scores.
+  properties:
+    chart:
+      type: object
+      description: Yahoo Finance chart payload; price at result.0.meta.regularMarketPrice.
+    amount:
+      type: number
+      description: Frankfurter amount echoed back.
+    base:
+      type: string
+      description: Frankfurter base currency code.
+    date:
+      type: string
+      description: Frankfurter ECB reference date, ISO YYYY-MM-DD.
+    rates:
+      type: object
+      description: Map of quote currency code to rate or converted amount.
+    current:
+      type: object
+      description: Open-Meteo current block; temperature_2m in degrees Celsius.
+    vulnerabilities:
+      type: array
+      description: NVD vulnerability records with CVSS metrics.
 semantics:
   supported_intents:
     - STOCK_PRICE_ASX_EQUITY
