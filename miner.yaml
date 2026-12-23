@@ -1,0 +1,246 @@
+version: "1"
+kind: miner
+slug: safari-market-signals
+protocol: generic
+name: Safari Market Signals
+description: >-
+  Deterministic market and environment signals read live from named public
+  sources at question time: ASX and US share prices from Yahoo Finance chart
+  data, USD FX mid-market rates and conversions from Frankfurter (ECB
+  reference rates), current air temperature from Open-Meteo, and CVSS v3 base
+  scores from the NIST National Vulnerability Database. Every answer carries
+  its source fields (symbol, currency, date or observation time) so callers
+  can check freshness. No API key required.
+base_url: https://query2.finance.yahoo.com
+docs:
+  repository: https://github.com/Bangzo1708/telegraph-safari-market-signals
+cache_ttl_sec: 60
+rate_limit_per_sec: 2
+endpoints:
+  - path: /asx-price
+    external_path: /v8/finance/chart/{ticker}.AX
+    method: GET
+    description: >-
+      Current share price of an ASX-listed company in Australian dollars.
+      Give the bare ASX ticker without the .AX suffix, for example BHP, CBA,
+      CSL, NAB or WBC. The response meta block carries regularMarketPrice in
+      AUD, the exchange name ASX, currency AUD and regularMarketTime.
+    intents: [STOCK_PRICE_ASX_EQUITY]
+    params:
+      path:
+        required:
+          - name: ticker
+            type: string
+            intents: ["*"]
+            description: "Bare ASX ticker in upper case without suffix, e.g. BHP. The .AX suffix is added by the path template."
+      query:
+        optional:
+          - name: interval
+            type: string
+            intents: ["*"]
+            description: "Chart interval; use 1d."
+          - name: range
+            type: string
+            intents: ["*"]
+            description: "Chart range; use 1d."
+  - path: /us-price
+    external_path: /v8/finance/chart/{ticker}
+    method: GET
+    description: >-
+      Current share price of a US-listed company in US dollars. Give the bare
+      US ticker, for example AAPL, MSFT, GOOGL, AMZN or NVDA. The response
+      meta block carries regularMarketPrice in USD and regularMarketTime.
+    intents: [STOCK_PRICE_US_EQUITY]
+    params:
+      path:
+        required:
+          - name: ticker
+            type: string
+            intents: ["*"]
+            description: "Bare US ticker in upper case, e.g. AAPL."
+      query:
+        optional:
+          - name: interval
+            type: string
+            intents: ["*"]
+            description: "Chart interval; use 1d."
+          - name: range
+            type: string
+            intents: ["*"]
+            description: "Chart range; use 1d."
+  - path: /fx-rate
+    endpoint_base_url: https://api.frankfurter.dev
+    external_path: /v1/latest
+    method: GET
+    description: >-
+      Current USD mid-market exchange rate from Frankfurter ECB reference
+      rates: how many units of the quote currency one US dollar buys. Set
+      base to USD and symbols to the single quote currency code EUR, CAD or
+      SEK. The response carries amount, base, date and rates keyed by the
+      quote currency.
+    intents: [FX_NOW_EUR, FX_NOW_CAD, FX_NOW_SEK]
+    params:
+      query:
+        required:
+          - name: base
+            type: string
+            intents: ["*"]
+            description: "Base currency code; always USD for these intents."
+          - name: symbols
+            type: string
+            intents: ["*"]
+            description: "Single quote currency code: EUR, CAD or SEK."
+            accepted_fields:
+              - value: EUR
+                intents: [FX_NOW_EUR]
+                description: Euro per one US dollar.
+              - value: CAD
+                intents: [FX_NOW_CAD]
+                description: Canadian dollars per one US dollar.
+              - value: SEK
+                intents: [FX_NOW_SEK]
+                description: Swedish kronor per one US dollar.
+  - path: /fx-convert
+    endpoint_base_url: https://api.frankfurter.dev
+    external_path: /v1/latest
+    method: GET
+    description: >-
+      Convert an amount between currencies at the current Frankfurter ECB
+      reference rate. Set amount to the amount to convert, base to the source
+      currency code and symbols to the single target currency code. The
+      response rates value for the target currency is the converted amount.
+    intents: [CURRENCY_EXCHANGE_CONVERT]
+    params:
+      query:
+        required:
+          - name: amount
+            type: number
+            intents: ["*"]
+            description: "Amount to convert, in the source currency, e.g. 100."
+          - name: base
+            type: string
+            intents: ["*"]
+            description: "Source currency code, e.g. USD."
+          - name: symbols
+            type: string
+            intents: ["*"]
+            description: "Single target currency code, e.g. EUR, GBP or JPY."
+  - path: /temperature
+    endpoint_base_url: https://api.open-meteo.com
+    external_path: /v1/forecast
+    method: GET
+    description: >-
+      Current air temperature in degrees Celsius for a latitude/longitude
+      point from Open-Meteo. Convert the named city to its decimal
+      coordinates. Set current to temperature_2m. The response current block
+      carries temperature_2m in degrees Celsius and its observation time.
+    intents: [WEATHER_CHECK_TEMPERATURE]
+    params:
+      query:
+        required:
+          - name: latitude
+            type: number
+            intents: ["*"]
+            description: "Latitude in decimal degrees, -90 to 90, of the named place."
+          - name: longitude
+            type: number
+            intents: ["*"]
+            description: "Longitude in decimal degrees, -180 to 180, of the named place."
+          - name: current
+            type: string
+            intents: ["*"]
+            description: "Always the literal value temperature_2m."
+  - path: /cve-cvss
+    endpoint_base_url: https://services.nvd.nist.gov
+    external_path: /rest/json/cves/2.0
+    method: GET
+    description: >-
+      CVSS v3 base score of a CVE from the NIST National Vulnerability
+      Database. Set cveId to the full CVE identifier, for example
+      CVE-2021-44228. The score is at
+      vulnerabilities[0].cve.metrics.cvssMetricV31[0].cvssData.baseScore,
+      with the vector string and severity beside it.
+    intents: [CVE_LOOKUP_CVSS]
+    params:
+      query:
+        required:
+          - name: cveId
+            type: string
+            intents: ["*"]
+            description: "Full CVE identifier, e.g. CVE-2021-44228."
+semantics:
+  supported_intents:
+    - STOCK_PRICE_ASX_EQUITY
+    - STOCK_PRICE_US_EQUITY
+    - FX_NOW_EUR
+    - FX_NOW_CAD
+    - FX_NOW_SEK
+    - CURRENCY_EXCHANGE_CONVERT
+    - WEATHER_CHECK_TEMPERATURE
+    - CVE_LOOKUP_CVSS
+intent_mapping:
+  STOCK_PRICE_ASX_EQUITY:
+    endpoint: /asx-price
+    input:
+      ticker: { from: ticker, how: "Bare ASX ticker in upper case without the .AX suffix, e.g. BHP" }
+      interval: { from: const, value: "1d" }
+      range: { from: const, value: "1d" }
+    output:
+      price_aud: { path: "chart.result.0.meta.regularMarketPrice", unit: "Australian dollars" }
+  STOCK_PRICE_US_EQUITY:
+    endpoint: /us-price
+    input:
+      ticker: { from: ticker, how: "Bare US ticker in upper case, e.g. AAPL" }
+      interval: { from: const, value: "1d" }
+      range: { from: const, value: "1d" }
+    output:
+      price_usd: { path: "chart.result.0.meta.regularMarketPrice", unit: "US dollars" }
+  FX_NOW_EUR:
+    endpoint: /fx-rate
+    vars:
+      quote: Quote currency of the pair, ISO 4217 code.
+    input:
+      base: { from: const, value: "USD" }
+      symbols: { from: const, value: "EUR" }
+    output:
+      rate: { path: "rates.{quote}", unit: "EUR per USD" }
+  FX_NOW_CAD:
+    endpoint: /fx-rate
+    vars:
+      quote: Quote currency of the pair, ISO 4217 code.
+    input:
+      base: { from: const, value: "USD" }
+      symbols: { from: const, value: "CAD" }
+    output:
+      rate: { path: "rates.{quote}", unit: "CAD per USD" }
+  FX_NOW_SEK:
+    endpoint: /fx-rate
+    vars:
+      quote: Quote currency of the pair, ISO 4217 code.
+    input:
+      base: { from: const, value: "USD" }
+      symbols: { from: const, value: "SEK" }
+    output:
+      rate: { path: "rates.{quote}", unit: "SEK per USD" }
+  CURRENCY_EXCHANGE_CONVERT:
+    endpoint: /fx-convert
+    vars:
+      target: Target currency code, ISO 4217.
+    input:
+      amount: { from: amount }
+      base: { from: from_currency, how: "Source currency code in upper case, e.g. USD" }
+      symbols: { from: to_currency, how: "Target currency code in upper case, e.g. EUR" }
+    output:
+      converted_amount: { path: "rates.{target}" }
+  WEATHER_CHECK_TEMPERATURE:
+    endpoint: /temperature
+    input:
+      latitude: { from: location, how: "Latitude in decimal degrees of the named place, e.g. London is 51.5074" }
+      longitude: { from: location, how: "Longitude in decimal degrees of the named place, e.g. London is -0.1278" }
+      current: { from: const, value: "temperature_2m" }
+    output:
+      temperature_c: { path: "current.temperature_2m", unit: "degrees Celsius" }
+  CVE_LOOKUP_CVSS:
+    endpoint: /cve-cvss
+    output:
+      cvss_score: { path: "vulnerabilities.0.cve.metrics.cvssMetricV31.0.cvssData.baseScore", unit: "points out of 10" }
