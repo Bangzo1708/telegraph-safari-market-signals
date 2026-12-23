@@ -89,17 +89,7 @@ endpoints:
           - name: symbols
             type: string
             intents: ["*"]
-            description: "Single quote currency code: EUR, CAD or SEK."
-            accepted_fields:
-              - value: EUR
-                intents: [FX_NOW_EUR]
-                description: Euro per one US dollar.
-              - value: CAD
-                intents: [FX_NOW_CAD]
-                description: Canadian dollars per one US dollar.
-              - value: SEK
-                intents: [FX_NOW_SEK]
-                description: Swedish kronor per one US dollar.
+            description: "Single quote currency code: EUR for FX_NOW_EUR, CAD for FX_NOW_CAD, SEK for FX_NOW_SEK."
   - path: /fx-convert
     endpoint_base_url: https://api.frankfurter.dev
     external_path: /v1/latest
