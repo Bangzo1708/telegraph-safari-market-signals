@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Live checks for every endpoint declared in miner.yaml. No API keys."""
 import requests, sys
-H={"User-Agent":"Mozilla/5.0 (safari-market-signals test)"}
+# No browser User-Agent on purpose: the node validator fetches without one,
+# and Yahoo Finance answered it 429 (registration 7042 rejected 23 Dec 2026).
+H={}
 checks=[
- ("STOCK_PRICE_ASX_EQUITY BHP","https://query2.finance.yahoo.com/v8/finance/chart/BHP.AX?interval=1d&range=1d",lambda d:d["chart"]["result"][0]["meta"]["regularMarketPrice"]),
- ("STOCK_PRICE_ASX_EQUITY CBA","https://query2.finance.yahoo.com/v8/finance/chart/CBA.AX?interval=1d&range=1d",lambda d:d["chart"]["result"][0]["meta"]["regularMarketPrice"]),
- ("STOCK_PRICE_US_EQUITY AAPL","https://query2.finance.yahoo.com/v8/finance/chart/AAPL?interval=1d&range=1d",lambda d:d["chart"]["result"][0]["meta"]["regularMarketPrice"]),
+ ("STOCK_PRICE_ASX_EQUITY BHP","https://scanner.tradingview.com/symbol?symbol=ASX:BHP&fields=close,currency,description,exchange",lambda d:d["close"]),
+ ("STOCK_PRICE_ASX_EQUITY CBA","https://scanner.tradingview.com/symbol?symbol=ASX:CBA&fields=close,currency,description,exchange",lambda d:d["close"]),
+ ("STOCK_PRICE_US_EQUITY AAPL","https://scanner.tradingview.com/symbol?symbol=NASDAQ:AAPL&fields=close,currency,description,exchange",lambda d:d["close"]),
+ ("STOCK_PRICE_US_EQUITY JPM","https://scanner.tradingview.com/symbol?symbol=NYSE:JPM&fields=close,currency,description,exchange",lambda d:d["close"]),
  ("FX_NOW_EUR","https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR",lambda d:d["rates"]["EUR"]),
  ("FX_NOW_CAD","https://api.frankfurter.dev/v1/latest?base=USD&symbols=CAD",lambda d:d["rates"]["CAD"]),
  ("FX_NOW_SEK","https://api.frankfurter.dev/v1/latest?base=USD&symbols=SEK",lambda d:d["rates"]["SEK"]),

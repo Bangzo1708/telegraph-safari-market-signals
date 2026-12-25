@@ -8,8 +8,8 @@ signals from named public sources. No API keys, no paid APIs.
 
 | Intent | Source | Answer |
 |---|---|---|
-| `STOCK_PRICE_ASX_EQUITY` | Yahoo Finance chart API (`{ticker}.AX`) | `price_aud` — current ASX share price in AUD. The live catalogue showed **0 miners** serving this intent on 23 Dec 2026. |
-| `STOCK_PRICE_US_EQUITY` | Yahoo Finance chart API | `price_usd` — current US share price in USD |
+| `STOCK_PRICE_ASX_EQUITY` | TradingView scanner symbol feed (`ASX:{ticker}`) | `price_aud` — current ASX share price in AUD. The live catalogue showed **0 miners** serving this intent on 23 Dec 2026. |
+| `STOCK_PRICE_US_EQUITY` | TradingView scanner symbol feed (`NASDAQ:{ticker}` / `NYSE:{ticker}`) | `price_usd` — current US share price in USD |
 | `FX_NOW_EUR` / `FX_NOW_CAD` / `FX_NOW_SEK` | Frankfurter (ECB reference rates) | `rate` — quote currency per 1 USD, with rate date |
 | `CURRENCY_EXCHANGE_CONVERT` | Frankfurter | `converted_amount` at the reference rate |
 | `WEATHER_CHECK_TEMPERATURE` | Open-Meteo | `temperature_c` — current air temperature, with observation time |
@@ -40,7 +40,7 @@ PASS WEATHER_CHECK_TEMPERATURE London: 7.0
 PASS CVE_LOOKUP_CVSS CVE-2021-44228: 10.0
 ```
 
-Failure cases: an unknown ASX ticker returns Yahoo `chart.error` with no
+Failure cases: an unknown ASX ticker returns a TradingView `symbol_not_exists` error with no
 result (no price is invented); Frankfurter rejects unknown currency codes
 with HTTP 422; NVD returns `totalResults: 0` for an unknown CVE. Rate limits:
 YAML declares `rate_limit_per_sec: 2` and `cache_ttl_sec: 60` to stay inside
@@ -58,8 +58,8 @@ the public sources' fair-use limits.
 
 ## Limitations
 
-Yahoo Finance and Frankfurter are public reference feeds, not exchange-direct
-ticks: ASX/US prices are the regular-market last price Yahoo reports, FX is
+TradingView scanner and Frankfurter are public reference feeds, not exchange-direct
+ticks: ASX/US prices are the last price the scanner reports, FX is
 the ECB daily reference rate (date included in the answer). Open-Meteo is a
 model observation, not a station reading. NVD without an API key is
 rate-limited, hence the conservative miner rate limit.

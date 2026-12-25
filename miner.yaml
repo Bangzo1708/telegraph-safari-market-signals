@@ -5,13 +5,13 @@ protocol: generic
 name: Safari Market Signals
 description: >-
   Deterministic market and environment signals read live from named public
-  sources at question time: ASX and US share prices from Yahoo Finance chart
-  data, USD FX mid-market rates and conversions from Frankfurter (ECB
+  sources at question time: ASX and US share prices from the TradingView
+  scanner symbol feed, USD FX mid-market rates and conversions from Frankfurter (ECB
   reference rates), current air temperature from Open-Meteo, and CVSS v3 base
   scores from the NIST National Vulnerability Database. Every answer carries
   its source fields (symbol, currency, date or observation time) so callers
   can check freshness. No API key required.
-base_url: https://query2.finance.yahoo.com
+base_url: https://scanner.tradingview.com
 docs:
   repository: https://github.com/Bangzo1708/telegraph-safari-market-signals
 auth:
@@ -20,56 +20,53 @@ cache_ttl_sec: 60
 rate_limit_per_sec: 2
 endpoints:
   - path: /asx-price
-    external_path: /v8/finance/chart/{ticker}.AX
+    endpoint_base_url: https://scanner.tradingview.com
+    external_path: /symbol
     method: GET
     description: >-
-      Current share price of an ASX-listed company in Australian dollars.
-      Give the bare ASX ticker without the .AX suffix, for example BHP, CBA,
-      CSL, NAB or WBC. The response meta block carries regularMarketPrice in
-      AUD, the exchange name ASX, currency AUD and regularMarketTime.
+      Current share price of an ASX-listed company in Australian dollars,
+      from the TradingView scanner symbol feed. Set symbol to the ASX code
+      prefixed with the exchange, for example ASX:BHP, ASX:CBA, ASX:CSL,
+      ASX:NAB or ASX:WBC, and fields to close,currency,description,exchange.
+      The response close field is the last price in AUD, with currency AUD,
+      the company description and exchange ASX beside it.
     intents: [STOCK_PRICE_ASX_EQUITY]
     params:
-      path:
-        required:
-          - name: ticker
-            type: string
-            intents: ["*"]
-            description: "Bare ASX ticker in upper case without suffix, e.g. BHP. The .AX suffix is added by the path template."
       query:
-        optional:
-          - name: interval
+        required:
+          - name: symbol
             type: string
             intents: ["*"]
-            description: "Chart interval; use 1d."
-          - name: range
+            description: "Exchange-prefixed ASX symbol: the literal prefix ASX: followed by the bare ASX ticker in upper case, e.g. ASX:BHP for BHP, ASX:CBA for CBA."
+          - name: fields
             type: string
             intents: ["*"]
-            description: "Chart range; use 1d."
+            description: "Always the literal value close,currency,description,exchange."
   - path: /us-price
-    external_path: /v8/finance/chart/{ticker}
+    endpoint_base_url: https://scanner.tradingview.com
+    external_path: /symbol
     method: GET
     description: >-
-      Current share price of a US-listed company in US dollars. Give the bare
-      US ticker, for example AAPL, MSFT, GOOGL, AMZN or NVDA. The response
-      meta block carries regularMarketPrice in USD and regularMarketTime.
+      Current share price of a US-listed company in US dollars, from the
+      TradingView scanner symbol feed. Set symbol to the ticker prefixed
+      with its listing exchange, for example NASDAQ:AAPL, NASDAQ:MSFT,
+      NASDAQ:NVDA, NASDAQ:AMZN, NASDAQ:GOOGL, NASDAQ:META, NASDAQ:TSLA,
+      NYSE:JPM, NYSE:WMT, NYSE:XOM or NYSE:BRK.B, and fields to
+      close,currency,description,exchange. The response close field is the
+      last price in USD, with currency USD, the company description and
+      the exchange beside it.
     intents: [STOCK_PRICE_US_EQUITY]
     params:
-      path:
-        required:
-          - name: ticker
-            type: string
-            intents: ["*"]
-            description: "Bare US ticker in upper case, e.g. AAPL."
       query:
-        optional:
-          - name: interval
+        required:
+          - name: symbol
             type: string
             intents: ["*"]
-            description: "Chart interval; use 1d."
-          - name: range
+            description: "Exchange-prefixed US symbol: NASDAQ: for Nasdaq listings (AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AVGO, COST, NFLX, AMD, INTC, QQQ), NYSE: for NYSE listings (JPM, WMT, XOM, BRK.B, V, MA, UNH, HD, PG, JNJ, BAC, DIS), AMEX: for NYSE American listings (SPY, DIA, IWM). Example: NASDAQ:AAPL for Apple, NYSE:JPM for JPMorgan."
+          - name: fields
             type: string
             intents: ["*"]
-            description: "Chart range; use 1d."
+            description: "Always the literal value close,currency,description,exchange."
   - path: /fx-rate
     endpoint_base_url: https://api.frankfurter.dev
     external_path: /v1/latest
@@ -168,15 +165,12 @@ input_schema:
     endpoint takes decimal latitude/longitude, and the CVE endpoint takes a
     full CVE identifier.
   properties:
-    ticker:
+    symbol:
       type: string
-      description: "Bare equity ticker in upper case, e.g. BHP for ASX or AAPL for US."
-    interval:
+      description: "Exchange-prefixed equity symbol, e.g. ASX:BHP for ASX or NASDAQ:AAPL / NYSE:JPM for US."
+    fields:
       type: string
-      description: "Chart interval; use 1d."
-    range:
-      type: string
-      description: "Chart range; use 1d."
+      description: "Always the literal value close,currency,description,exchange."
     base:
       type: string
       description: "Base/source currency code, e.g. USD."
@@ -202,14 +196,23 @@ output_schema:
   type: object
   description: >-
     Upstream JSON is returned as-is. The scored number sits at
-    chart.result.0.meta.regularMarketPrice for share prices, rates.<quote>
+    close for share prices, rates.<quote>
     for FX rates and conversions, current.temperature_2m for temperature,
     and vulnerabilities.0.cve.metrics.cvssMetricV31.0.cvssData.baseScore
     for CVE CVSS scores.
   properties:
-    chart:
-      type: object
-      description: Yahoo Finance chart payload; price at result.0.meta.regularMarketPrice.
+    close:
+      type: number
+      description: TradingView scanner last price; AUD for ASX symbols, USD for US symbols.
+    currency:
+      type: string
+      description: Quote currency of close, AUD or USD.
+    description:
+      type: string
+      description: Company name for the symbol.
+    exchange:
+      type: string
+      description: Listing exchange, ASX, NASDAQ, NYSE or AMEX.
     amount:
       type: number
       description: Frankfurter amount echoed back.
@@ -242,19 +245,17 @@ intent_mapping:
   STOCK_PRICE_ASX_EQUITY:
     endpoint: /asx-price
     input:
-      ticker: { from: ticker, how: "Bare ASX ticker in upper case without the .AX suffix, e.g. BHP" }
-      interval: { from: const, value: "1d" }
-      range: { from: const, value: "1d" }
+      symbol: { from: ticker, how: "Prefix the bare ASX ticker with ASX: in upper case, e.g. ticker BHP becomes ASX:BHP, CBA becomes ASX:CBA" }
+      fields: { from: const, value: "close,currency,description,exchange" }
     output:
-      price_aud: { path: "chart.result.0.meta.regularMarketPrice", unit: "Australian dollars" }
+      price_aud: { path: "close", unit: "Australian dollars" }
   STOCK_PRICE_US_EQUITY:
     endpoint: /us-price
     input:
-      ticker: { from: ticker, how: "Bare US ticker in upper case, e.g. AAPL" }
-      interval: { from: const, value: "1d" }
-      range: { from: const, value: "1d" }
+      symbol: { from: ticker, how: "Prefix the US ticker with its listing exchange: NASDAQ:AAPL, NASDAQ:MSFT, NASDAQ:NVDA, NASDAQ:AMZN, NASDAQ:GOOGL, NASDAQ:META, NASDAQ:TSLA for Nasdaq listings; NYSE:JPM, NYSE:WMT, NYSE:XOM, NYSE:BRK.B, NYSE:V, NYSE:MA for NYSE listings; AMEX:SPY for NYSE American listings" }
+      fields: { from: const, value: "close,currency,description,exchange" }
     output:
-      price_usd: { path: "chart.result.0.meta.regularMarketPrice", unit: "US dollars" }
+      price_usd: { path: "close", unit: "US dollars" }
   FX_NOW_EUR:
     endpoint: /fx-rate
     vars:
