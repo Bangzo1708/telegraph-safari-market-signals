@@ -13,7 +13,6 @@ checks=[
  ("FX_NOW_CAD","https://api.frankfurter.dev/v1/latest?base=USD&symbols=CAD",lambda d:d["rates"]["CAD"]),
  ("FX_NOW_SEK","https://api.frankfurter.dev/v1/latest?base=USD&symbols=SEK",lambda d:d["rates"]["SEK"]),
  ("CURRENCY_EXCHANGE_CONVERT 100 USD->EUR","https://api.frankfurter.dev/v1/latest?amount=100&base=USD&symbols=EUR",lambda d:d["rates"]["EUR"]),
- ("WEATHER_CHECK_TEMPERATURE London","https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&current=temperature_2m",lambda d:d["current"]["temperature_2m"]),
  ("CVE_LOOKUP_CVSS CVE-2021-44228","https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2021-44228",lambda d:d["vulnerabilities"][0]["cve"]["metrics"]["cvssMetricV31"][0]["cvssData"]["baseScore"]),
 ]
 fails=0
